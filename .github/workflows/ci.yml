@@ -28,6 +28,7 @@ jobs:
           test_home="$(mktemp -d)"
           HOME="$test_home" ./mac/install.sh aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
           codesign --verify --strict "$test_home/Applications/Reference PiP.app"
+          vtool -show-build "$test_home/Applications/Reference PiP.app/Contents/MacOS/ReferencePiP" | grep -E 'minos +13\.0([[:space:]]|$)'
           for browser in "BraveSoftware/Brave-Browser" "Google/Chrome"; do
             manifest="$test_home/Library/Application Support/$browser/NativeMessagingHosts/com.referencepip.viewer.json"
             python3 -c 'import json, pathlib, sys; data = json.loads(pathlib.Path(sys.argv[1]).read_text()); assert pathlib.Path(data["path"]).is_file(); assert data["allowed_origins"] == ["chrome-extension://" + "a" * 32 + "/"]' "$manifest"

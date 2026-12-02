@@ -13,7 +13,8 @@ staging="$(mktemp -d)"
 trap 'rm -rf "$staging"' EXIT
 bundle="$staging/Reference PiP.app"
 mkdir -p "$bundle/Contents/MacOS"
-MACOSX_DEPLOYMENT_TARGET=13.0 xcrun swiftc -O "$script_dir/Viewer.swift" -o "$bundle/Contents/MacOS/ReferencePiP"
+xcrun swiftc -target "$(uname -m)-apple-macosx13.0" -module-cache-path "$staging/module-cache" \
+  -O "$script_dir/Viewer.swift" -o "$bundle/Contents/MacOS/ReferencePiP"
 cp "$script_dir/Info.plist" "$bundle/Contents/Info.plist"
 codesign --force --sign - "$bundle"
 if [[ -e "$app" || -L "$app" ]]; then
