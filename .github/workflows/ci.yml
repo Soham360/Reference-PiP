@@ -1,0 +1,34 @@
+name: CI
+
+on: [push, pull_request]
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: macos-15
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Check extension
+        run: |
+          for file in extension/*.js; do node --check "$file" || exit; done
+          node -e 'JSON.parse(require("fs").readFileSync("extension/manifest.json", "utf8"))'
+          npm test
+      - name: Build and verify the viewer
+        run: |
+          bash -n mac/install.sh
+          plutil -lint mac/Info.plist
+          test_home="$(mktemp -d)"
+          HOME="$test_home" ./mac/install.sh aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+          codesign --verify --strict "$test_home/Applications/Reference PiP.app"
+          for browser in "BraveSoftware/Brave-Browser" "Google/Chrome"; do
+            manifest="$test_home/Library/Application Support/$browser/NativeMessagingHosts/com.referencepip.viewer.json"
+            python3 -c 'import json, pathlib, sys; data = json.loads(pathlib.Path(sys.argv[1]).read_text()); assert pathlib.Path(data["path"]).is_file(); assert data["allowed_origins"] == ["chrome-extension://" + "a" * 32 + "/"]' "$manifest"
+          done
