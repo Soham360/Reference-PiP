@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { cropGeometry } from "../extension/crop.js";
 
+// Use a fixed page size so each test can vary the selection or screenshot size.
 const viewport = { viewportWidth: 1000, viewportHeight: 600 };
 
 test("Retina dimensions are applied to all four selection edges", () => {

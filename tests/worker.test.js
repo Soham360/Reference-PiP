@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
+// Let tests trigger browser events without launching Brave.
 function event() {
   return { addListener(listener) { this.fire = listener; } };
 }
@@ -26,7 +27,8 @@ test("capture targets the selected document, and stale selections never reach th
       get: async () => tab,
       captureVisibleTab: async (windowId) => {
         calls.push(["capture", windowId]);
-        if (scenario === "tab switch") chrome.tabs.onActivated.fire({ windowId });
+        if (scenario === "tab switch") chrome.tabs.onActivated.fire({ tabId: 3, windowId });
+        if (scenario === "same tab") chrome.tabs.onActivated.fire({ tabId: tab.id, windowId });
         return "data:image/png;base64,AA==";
       },
     },
@@ -49,6 +51,7 @@ test("capture targets the selected document, and stale selections never reach th
       },
     },
   };
+  // Fake the image APIs so this test can focus on when the worker sends a crop.
   globalThis.createImageBitmap = async () => ({
     width: 100, height: 100, close: () => calls.push(["close bitmap"]),
   });
@@ -64,6 +67,7 @@ test("capture targets the selected document, and stale selections never reach th
     ["post", { png: "Kg==" }],
   ]);
 
+  // A cancelled or stale selection should leave the current reference alone.
   for (scenario of ["cancel", "scroll", "tab switch"]) {
     calls.length = 0;
     await chrome.action.onClicked.fire(tab);
@@ -71,7 +75,7 @@ test("capture targets the selected document, and stale selections never reach th
     assert.equal(calls.some(([name]) => name === "capture"), scenario === "tab switch");
   }
 
-  scenario = "ok";
+  scenario = "same tab";
   calls.length = 0;
   await chrome.action.onClicked.fire(tab);
   assert.equal(calls.some(([name]) => name === "connect"), false);

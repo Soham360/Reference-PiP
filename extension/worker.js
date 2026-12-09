@@ -3,10 +3,12 @@ import { selectRegion, viewportAfterPaint } from "./select.js";
 
 const nativeHost = "com.referencepip.viewer";
 const defaultTitle = "Pin reference";
+// Only one capture can be in progress at a time.
 let pending;
 let port;
 let viewerTabId;
 
+// Show feedback on the toolbar icon for the tab that started the capture.
 function report(tabId, badge, title) {
   return Promise.allSettled([
     chrome.action.setBadgeText({ tabId, text: badge }),
@@ -14,6 +16,7 @@ function report(tabId, badge, title) {
   ]);
 }
 
+// Reuse the connection so a new crop replaces the image in the same Mac window.
 function viewerConnection() {
   if (!port) {
     const connection = chrome.runtime.connectNative(nativeHost);
@@ -32,8 +35,9 @@ function viewerConnection() {
   return port;
 }
 
-chrome.tabs.onActivated.addListener(({ windowId }) => {
-  if (pending?.windowId === windowId) pending.cancelled = true;
+// Cancel if the selected tab changes before the crop reaches the viewer.
+chrome.tabs.onActivated.addListener(({ tabId, windowId }) => {
+  if (pending?.windowId === windowId && pending.id !== tabId) pending.cancelled = true;
 });
 chrome.tabs.onUpdated.addListener((tabId, change) => {
   if (pending?.id === tabId && change.status === "loading") pending.cancelled = true;
@@ -52,6 +56,7 @@ chrome.action.onClicked.addListener(async (tab) => {
     const [selection] = await chrome.scripting.executeScript({ target, func: selectRegion });
     const region = selection?.result;
     if (!region || request.cancelled) return;
+    // Use the same page document in case the tab navigates to another page.
     const [paint] = await chrome.scripting.executeScript({
       target: { tabId: tab.id, documentIds: [selection.documentId] }, func: viewportAfterPaint,
     });
@@ -60,10 +65,12 @@ chrome.action.onClicked.addListener(async (tab) => {
       if (request.cancelled) return;
       throw new Error("The page moved or changed size. Select the reference again.");
     }
+    // The capture API takes a picture of the active tab in a window.
     const current = await chrome.tabs.get(tab.id);
     if (!current.active || current.windowId !== tab.windowId || request.cancelled) return;
     const screenshot = await chrome.tabs.captureVisibleTab(tab.windowId, { format: "png" });
     if (request.cancelled) return;
+    // Crop in the extension before sending the image to the Mac viewer.
     const png = await cropScreenshot(screenshot, region);
     if (request.cancelled) return;
     const connection = viewerConnection();

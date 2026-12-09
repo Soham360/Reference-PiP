@@ -2,11 +2,13 @@ name: CI
 
 on: [push, pull_request]
 
+# CI only needs permission to read the files it checks.
 permissions:
   contents: read
 
 jobs:
   check:
+    # AppKit and macOS code signing need a Mac runner.
     runs-on: macos-15
     timeout-minutes: 10
     steps:
@@ -25,6 +27,7 @@ jobs:
         run: |
           bash -n mac/install.sh
           plutil -lint mac/Info.plist
+          # Give the installer a temporary home so it can be tested in isolation.
           test_home="$(mktemp -d)"
           HOME="$test_home" ./mac/install.sh aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
           codesign --verify --strict "$test_home/Applications/Reference PiP.app"

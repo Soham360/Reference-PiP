@@ -9,7 +9,7 @@ You need macOS 13 or later, a current Brave release, and Xcode Command Line Tool
 1. Clone or download this repository. In Brave, open `brave://extensions`, turn on **Developer mode**, and choose **Load unpacked**. Select the repository's `extension` folder.
 2. Copy the ID shown on the Reference PiP card. From the repository root, run `./mac/install.sh YOUR_EXTENSION_ID`.
 3. On a regular web page, click **Pin reference** in Brave's extensions menu. Drag a box over the reference. Press Escape to cancel.
-4. Move or resize the floating panel by its title bar or edges. Use the slider to zoom, scroll to pan, and click **Fit** to reset. Drag another crop in Brave to replace the image in the same panel.
+4. The viewer sizes its image area to the crop and preserves that shape as you resize it. Move the panel by its title bar or resize it by its edges. Pinch with two fingers or use the slider to zoom. Click and drag the image or scroll to pan, and click **Fit** to reset. Drag another crop in Brave to replace the image in the same panel.
 
 If the toolbar displays **ERR**, hover over the extension icon for the error. Restart Brave if it cannot find the helper after installation. Keep the extension folder in place after loading it.
 
@@ -23,4 +23,4 @@ Pick a region directly on a regular web page. Browser settings, extension store 
 
 Run `node --test`. GitHub Actions also checks JavaScript syntax, validates the macOS files, and compiles and signs the viewer on macOS.
 
-For a manual smoke test, pin a crop from an image on a web page. Confirm that the shaded selector is absent from the result. Switch into a full-screen app and check that the crop remains visible. Zoom, pan, and replace the image. Start another drag and press Escape or switch tabs to confirm the current crop stays in place.
+For a manual smoke test, pin a crop from an image on a web page. Confirm that the shaded selector is absent from the result. Switch into a full-screen app and check that the crop remains visible. Pinch in and out, check that the slider follows, and click and drag the zoomed image. Click **Fit**, then replace the image. Start another drag and press Escape or switch tabs to confirm the current crop stays in place.
